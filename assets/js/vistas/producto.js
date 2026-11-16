@@ -48,7 +48,7 @@ function lineaUso(cat, u) {
       h('a', { class: 'boton boton-chico', href: ruta('plan', { producto: u.product_id, uso: u.id }) }, icono('calendario'), 'Agregar al plan')));
 }
 
-// cultivoId: el cultivo que se venía mirando en la tabla del inicio; va primero y abierto.
+// cultivoId: el cultivo que se venía mirando en la tabla del buscador; va primero y abierto.
 function seccionUsos(cat, p, lineas, contenedor, cultivoId) {
   vaciar(contenedor);
   if (!lineas.length) {

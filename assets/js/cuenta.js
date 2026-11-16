@@ -67,6 +67,9 @@ export function estaGuardado(productoId) { return mapaGuardados.has(productoId);
 // Extra al contrato: promesa que se cumple cuando ya se leyó la sesión guardada (para que una página no parpadee
 // con «Entrar» antes de saber si hay sesión).
 export function cuentaLista() { return lista; }
+// Lo mismo, pero sin quedarse esperando si la sesión tarda: las páginas que cambian con la sesión (guardados, cuenta y
+// panel) esperan un poco para no pedirle que entre a quien ya entró.
+export function esperarCuenta(ms = 2500) { return Promise.race([lista, new Promise((r) => setTimeout(r, ms))]); }
 
 export function alCambiarCuenta(fn) {
   oyentes.add(fn);

@@ -260,13 +260,22 @@ export const tipoDeClave = (k) => (String(k).startsWith('tipo:') ? String(k).sli
 // (moa_equivalencias); queda por si llega otro antes de agregarlo allí.
 const ALIAS = { 'FRAC F-49': 'FRAC 49', 'HRAC 29 L': 'HRAC 29', 'HRAC I18': 'HRAC 18' };
 
-// Familia: en IRAC manda el número («IRAC 4A» es el grupo 4).
-const familia = (k) => String(k || '').replace(/^(IRAC \d+)[A-Z]$/, '$1');
+// Familia del grupo, para agrupar, para las alertas de rotación y para los links a un código: en IRAC el modo de acción
+// es el número y la letra es el subgrupo químico («IRAC 4A» e «IRAC 4D» son el grupo 4; «IRAC 3» = «IRAC 3A»).
+// La regla está escrita solo aquí (15-11-2026; antes había una copia en db.js y otra en ui.js).
+export const familiaMoa = (k) => String(k || '').replace(/^(IRAC \d+)[A-Z]$/, '$1');
+
+// Comité de un código: «FRAC 3» → 'frac'. null si no es de FRAC, IRAC ni HRAC (tipos sin código, vacío).
+// Para los colores, los dibujos y las secciones de cada comité.
+export function comiteDe(clave) {
+  const s = String(clave || '').split(' ')[0].toLowerCase();
+  return s === 'frac' || s === 'irac' || s === 'hrac' ? s : null;
+}
 
 export function queHace(clave) {
   const t = tipoDeClave(clave);
   if (t) return TIPOS[t] ? TIPOS[t].texto : null;
-  const f = familia(clave);
+  const f = familiaMoa(clave);
   return QUE_HACE[f] || QUE_HACE[ALIAS[f]] || null;
 }
 
@@ -280,7 +289,7 @@ export function nombreClave(clave) {
 export function breve(clave) {
   const t = tipoDeClave(clave);
   if (t) return TIPOS[t] ? TIPOS[t].breve : null;
-  const f = familia(clave);
+  const f = familiaMoa(clave);
   return BREVE[f] || BREVE[ALIAS[f]] || queHace(clave);
 }
 
@@ -381,6 +390,6 @@ export const SITIO = {
 };
 
 export function sitio(clave) {
-  const f = familia(clave);
+  const f = familiaMoa(clave);
   return SITIO[f] || SITIO[ALIAS[f]] || null;
 }

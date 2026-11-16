@@ -4,7 +4,7 @@
 // etiqueta sobre compatibilidad (texto leído de la etiqueta, con su PDF). Abajo, el orden de carga, la tabla de
 // formulaciones, por qué una mezcla sale mal y la prueba de la jarra: explicación general; la etiqueta siempre manda.
 // Parámetros: p=<id>,<id>… (productos de la mezcla, para compartir el link).
-import { detalleProducto, tipoFormulacion } from '../db.js';
+import { detalleProducto, tipoFormulacion, enListas } from '../db.js';
 import { filtrar, palabras } from '../buscador.js';
 import { h, agregar, icono, ruta, limpio, recortar, vaciar, combo, linkPdf, chipsMoa } from '../ui.js';
 
@@ -133,7 +133,7 @@ function armar(cat, ctx) {
     const mia = ++version;
     ctx.cambiarParams({ p: elegidos.map((p) => p.id).join(',') });
     vaciar(zona);
-    const disponibles = [...cat.productos.values()].filter((p) => !p.noDisponible && !p.oculto && !elegidos.includes(p));
+    const disponibles = [...cat.productos.values()].filter((p) => enListas(p) && !elegidos.includes(p));
     const buscador = elegidos.length < MAX_PRODUCTOS ? combo({
       id: 'mz-producto', titulo: elegidos.length ? 'Agregar otro producto' : 'Agrega los productos de tu mezcla',
       placeholder: 'Ej: Tecto, Movento, cobre',

@@ -13,7 +13,7 @@ const CLAVE = 'planes-v1';
 const CAMPOS_LINEA = [
   'id', 'product_id', 'crop_id', 'dose_raw', 'withholding_period_days', 'withholding_not_applicable',
   'withholding_period_raw', 'maximum_applications_per_season', 'season_restriction', 'interval_min_days',
-  'interval_max_days', 'source_document_id', 'source_page', 'confidence_score', 'review_status',
+  'interval_max_days', 'source_document_id', 'source_page', 'review_status',
   'field_citations', 'objetivos',
 ];
 
@@ -314,8 +314,6 @@ export function nombreDe(cat, a) {
   }
   return (a.externo && a.externo.nombre) || 'Producto';
 }
-
-export const esExterno = (a) => !a.productoId;
 
 export function tipoDe(cat, a) {
   if (a.productoId) {

@@ -1,6 +1,6 @@
 // Piezas de interfaz compartidas: creación de elementos, íconos, formatos y
 // la forma de mostrar dosis, carencia, reingreso, etc. (reglas del sitio).
-import { queHace, nombreClave, tipoDeClave, TIPOS } from './moa.js';
+import { queHace, nombreClave, tipoDeClave, TIPOS, familiaMoa, comiteDe } from './moa.js';
 
 // Crea elementos sin usar innerHTML con datos: el texto de las etiquetas nunca se interpreta como HTML.
 export function h(tag, props, ...hijos) {
@@ -39,11 +39,9 @@ const ICONOS = {
   frasco: '<path d="M9 3h6"/><path d="M10 3v5.5L5.6 16.6A2.6 2.6 0 0 0 7.9 20.5h8.2a2.6 2.6 0 0 0 2.3-3.9L14 8.5V3"/><path d="M7.4 14.5h9.2"/>',
   grafico: '<path d="M3 20.5h18"/><path d="M6.5 17V11"/><path d="M12 17V5"/><path d="M17.5 17v-7"/>',
   pdf: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
-  // Hoja con lupa (columna «Etiqueta» del buscador; Cristóbal, 11-11-2026: «simple, con poco detalle pero claro»).
   // PDF relleno (columna «Etiqueta» del buscador, 11-11-2026: «un ícono de PDF como relleno»): hoja llena del color del
   // texto y «PDF» calado en el color de fondo (.icono-claro).
   pdfLleno: '<path d="M6.5 2h8.25L20 7.25V20.5a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 5 20.5v-17A1.5 1.5 0 0 1 6.5 2z" fill="currentColor" stroke="none"/><path class="icono-pliegue" d="M14.75 2v4a1.25 1.25 0 0 0 1.25 1.25H20"/><text class="icono-claro" x="12.5" y="17.6" text-anchor="middle">PDF</text>',
-  etiqueta: '<path d="M11 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v2.5"/><path d="M14 3v5h5"/><path d="M8.5 11.5h5M8.5 15h2"/><circle cx="16.5" cy="16.5" r="3"/><path d="m18.7 18.7 2.3 2.3"/>',
   alerta: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.6v.01"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   luna: '<path d="M20 14.6A8 8 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6z"/>',
@@ -69,8 +67,8 @@ const ICONOS = {
   descargar: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
   cerrar: '<path d="M6 6l12 12M18 6 6 18"/>',
   trofeo: '<path d="M8 4h8v5.5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a3 3 0 0 0 3 4M16 6h2.5a3 3 0 0 1-3 4"/><path d="M12 13.5V17M8.5 20.5h7M10 17h4v3.5h-4z"/>',
-  libro: '<path d="M12 7v13"/><path d="M3.5 5.5h5A3.5 3.5 0 0 1 12 9a3.5 3.5 0 0 1 3.5-3.5h5V18h-5.5a3 3 0 0 0-3 3 3 3 0 0 0-3-3H3.5z"/>',
   casa: '<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/>',
+  // Del mapa, que está guardado por un tiempo (vistas/mapa.js): se usa al volver a ponerlo en el menú.
   mapa: '<circle cx="6" cy="6.5" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9.5" cy="18" r="2.5"/><path d="M8.5 6.8l7 .9M6.7 8.9l1.9 6.7M16.4 9.9l-5.3 6.3"/>',
 };
 
@@ -88,7 +86,6 @@ export function icono(nombre) {
 
 const formatoNumero = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 });
 export const num = (x) => formatoNumero.format(Number(x));
-export const porcentaje = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 export const plural = (n, uno, varios) => `${num(n)} ${Number(n) === 1 ? uno : varios}`;
 
 export function fecha(valor) {
@@ -122,14 +119,10 @@ export function ruta(camino, params) {
 
 // Regla 1: nunca una dosis sin su estado. "Revisado" solo si una persona la aprobó.
 // Sin el aviso «Confianza baja» (Cristóbal, 10-11-2026: «no pongas este tipo de mensajes, hace que todo se vea más feo»).
-function estado(revisado) {
-  return h('span', { class: 'estado-linea' }, revisado
+export function estadoRevision(u) {
+  return h('span', { class: 'estado-linea' }, u.review_status === 'aprobado'
     ? h('span', { class: 'etiqueta etq-ok', title: 'Una persona la comparó con la etiqueta' }, icono('check'), 'Revisado')
     : h('span', { class: 'etiqueta etq-auto', title: 'Leído de la etiqueta por un programa. Nadie lo ha revisado todavía.' }, 'Extraído automáticamente'));
-}
-
-export function estadoRevision(u) {
-  return estado(u.review_status === 'aprobado');
 }
 
 export function dosis(u) {
@@ -137,97 +130,6 @@ export function dosis(u) {
   return h('div', { class: 'valor' },
     texto ? h('span', { class: 'valor-texto' }, texto) : h('span', { class: 'sin-dato' }, 'Sin dato, verificar etiqueta'),
     estadoRevision(u));
-}
-
-// ---------- Dosis «desde – hasta» (tabla del inicio) ----------
-// Se arma con los números leídos de la etiqueta (dose_min/dose_max), agrupados por unidad: nunca se
-// mezclan unidades ni se convierten. Las dosis sin unidad clara («g» sin decir por qué) no entran al rango.
-
-const BASES_DOSIS = { por_ha: '/ha', por_100_l: '/100 L', por_l: '/L', por_100_kg_semilla: '/100 kg semilla' };
-const UNIDADES = { k: 'kg', kg: 'kg', g: 'g', gr: 'g', gramos: 'g', mg: 'mg', l: 'L', lt: 'L', ml: 'mL', cc: 'cc', cm3: 'cc' };
-// Unidades que se cuentan (feromonas, tabletas de fumigación…): «300 difusores/ha».
-const CONTABLES = /^(dispositivos?|difusores?|unidades?|tabletas?|pastillas?|latas?( puffer)?|bolsitas?|placas?|sobres?|trampas?)$/i;
-
-function unidadDosis(unidad, base) {
-  const u = limpio(unidad).replace(/\s+de producto comercial$/i, '');
-  // Concentraciones (reguladores, postcosecha): la base no cambia nada.
-  const conc = u.toLowerCase().replace(/\s+/g, ' ');
-  if (/^ppm( i\.? ?a\.?)?$/.test(conc)) return conc === 'ppm' ? 'ppm' : 'ppm i.a.';
-  if (conc === 'ppb') return 'ppb';
-  if (base === 'porcentaje') return !u || u === '%' ? '%' : null;
-  if (!u) return null;
-  const conocida = UNIDADES[u.toLowerCase()];
-  if (conocida) return BASES_DOSIS[base] ? `${conocida}${BASES_DOSIS[base]}` : null;
-  // Ingrediente activo: «g i.a./ha».
-  const ia = u.match(/^(g|kg|l|cc|ml)\s*i\.?\s*a\.?$/i);
-  if (ia) return BASES_DOSIS[base] ? `${UNIDADES[ia[1].toLowerCase()]} i.a.${BASES_DOSIS[base]}` : null;
-  if (CONTABLES.test(u)) return BASES_DOSIS[base] ? `${u.toLowerCase()}${BASES_DOSIS[base]}` : null;
-  // Unidades que ya traen la base: «cc/hL», «g/m2».
-  if (u.includes('/')) return base === 'por_100_l' ? u.replace(/\/hl$/i, '/100 L') : u;
-  return null;
-}
-
-const NBSP = '\u00a0';
-// Despu\u00e9s de la raya \u00ab\u2013\u00bb el navegador puede cortar aunque siga un espacio duro: la \u00abuni\u00f3n\u00bb lo impide.
-const UNION = '\u2060';
-
-// grupos: [{u, b, min, max, n}] (de la vista o de resumenDosis). Une los que quedan con la misma unidad.
-export function rangosDosis(grupos) {
-  const m = new Map();
-  for (const g of grupos) {
-    const unidad = unidadDosis(g.u, g.b);
-    if (!unidad || g.min == null) continue;
-    const x = m.get(unidad);
-    if (x) { x.min = Math.min(x.min, g.min); x.max = Math.max(x.max, g.max); x.n += g.n; } else m.set(unidad, { unidad, min: Number(g.min), max: Number(g.max), n: g.n });
-  }
-  return [...m.values()].sort((a, b) => b.n - a.n)
-    // Las cifras («100 – 150») y la unidad («cc/100 L») no se cortan por dentro; si no cabe, la unidad baja entera.
-    .map((r) => `${r.min === r.max ? num(r.min) : `${num(r.min)}${NBSP}–${UNION}${NBSP}${num(r.max)}`} ${r.unidad.replace(/ (L|kg)\b/, `${NBSP}$1`)}`);
-}
-
-// Resumen de un grupo de líneas de uso: dosis por unidad y su estado de revisión. texto: la dosis de la etiqueta más
-// repetida entre las líneas que no entran a un rango (sin número o sin unidad clara), como v_sitio_dosis_texto.
-export function resumenDosis(lineas) {
-  const m = new Map();
-  const textos = new Map();
-  for (const u of lineas) {
-    const t = limpio(u.dose_raw).slice(0, 120);
-    if (t && ((u.dose_min ?? u.dose_max) == null || u.dose_basis === 'otro' || !limpio(u.dose_unit))) textos.set(t, (textos.get(t) || 0) + 1);
-  }
-  const texto = [...textos].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
-  let aprobadas = 0;
-  for (const u of lineas) {
-    if (u.review_status === 'aprobado') aprobadas += 1;
-    const a = u.dose_min ?? u.dose_max;
-    const b = u.dose_max ?? u.dose_min;
-    if (a == null) continue;
-    const clave = `${u.dose_unit}|${u.dose_basis}`;
-    const x = m.get(clave);
-    if (x) { x.min = Math.min(x.min, a); x.max = Math.max(x.max, b); x.n += 1; } else m.set(clave, { u: u.dose_unit, b: u.dose_basis, min: Number(a), max: Number(b), n: 1 });
-  }
-  return { grupos: [...m.values()], n: lineas.length, aprobadas, texto: texto ? texto[0] : null };
-}
-
-// Regla 1 en una dosis resumida: «Revisado» solo si todas sus líneas fueron revisadas por una persona.
-export function estadoResumen(r) {
-  return estado(Boolean(r.n && r.aprobadas === r.n));
-}
-
-// max: cuántos rangos (uno por unidad) se ven; el resto, con «+N» y en el texto que aparece al pasar el mouse.
-// soloRevisado: sin «Extraído automáticamente» (tabla del buscador, pedido de Cristóbal el 11-11-2026: «no pongas la
-// frase de extraído automáticamente»); «Revisado» se sigue mostrando cuando una persona revisó todas las líneas.
-export function dosisRango(r, max = 2, { soloRevisado = false } = {}) {
-  if (!r || !r.n) return h('span', { class: 'tenue' }, 'Sin usos registrados');
-  const rangos = rangosDosis(r.grupos);
-  const textos = rangos.slice(0, max).map((t) => h('span', { class: 'rango' }, t));
-  // Sin rango: el texto de la dosis tal como lo dice la etiqueta («1 tableta por cada 15 m3»).
-  const etiqueta = !textos.length && r.texto ? limpio(r.texto) : null;
-  return h('div', { class: 'valor', title: rangos.length ? rangos.join(' · ') : etiqueta },
-    textos.length
-      ? h('span', { class: 'rangos' }, textos, rangos.length > max ? h('span', { class: 'rango-mas' }, `+${rangos.length - max}`) : null)
-      : etiqueta ? h('span', { class: 'rango recorte-2' }, etiqueta)
-        : h('span', { class: 'sin-dato' }, 'Sin dosis en los datos'),
-    soloRevisado && !(r.n && r.aprobadas === r.n) ? null : estadoResumen(r));
 }
 
 // Cita guardada en field_citations (Fase 2): texto literal de la etiqueta y su página.
@@ -326,13 +228,12 @@ export function urlDeLinea(cat, u) {
 }
 
 export function claseMoa(clave) {
-  const s = String(clave || '').split(' ')[0];
-  return s === 'FRAC' ? 'moa moa-frac' : s === 'IRAC' ? 'moa moa-irac' : s === 'HRAC' ? 'moa moa-hrac' : 'moa moa-otro';
+  return `moa moa-${comiteDe(clave) || 'otro'}`;
 }
 
 // Todos los productos de un código en el buscador (en IRAC manda el número: «IRAC 4A» lleva a todo el grupo 4).
-export function rutaMoa(clave) {
-  return ruta('buscar', { moa: String(clave).replace(/^(IRAC \d+)[A-Z]$/, '$1') });
+function rutaMoa(clave) {
+  return ruta('buscar', { moa: familiaMoa(clave) });
 }
 
 // Un código de modo de acción. Es un botón que lleva a todos los productos de ese código, en cualquier parte del sitio
@@ -441,16 +342,9 @@ export function retrasar(fn, ms = 150) {
   return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
 }
 
-// Campo con sugerencias (cultivo y objetivo en el inicio; buscador del mapa). opciones(texto) devuelve
-// [{ etiqueta, detalle, clase, accion }]. Con `elegido`, muestra lo elegido y un botón para quitarlo (link `quitar`).
-export function combo({ id, titulo, placeholder, elegido, opciones, quitar }) {
-  if (elegido) {
-    return h('div', { class: 'filtro filtro-ancho' },
-      h('span', { class: 'filtro-titulo' }, titulo),
-      h('div', { class: 'combo-elegido' },
-        h('strong', null, elegido),
-        h('a', { class: 'combo-quitar', href: quitar, 'aria-label': `Quitar ${titulo.toLowerCase()}`, title: 'Quitar' }, icono('cerrar'))));
-  }
+// Campo con sugerencias (productos en Mezclas; buscador del mapa). opciones(texto) devuelve
+// [{ etiqueta, detalle, clase, accion }].
+export function combo({ id, titulo, placeholder, opciones }) {
   const entrada = h('input', {
     class: 'entrada', id, type: 'search', placeholder, autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search',
   });

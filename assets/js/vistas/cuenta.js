@@ -4,7 +4,7 @@
 // Parámetros: modo=crear|entrar|olvide|nueva, volver=<hash al que ir después> y guardar=<id de producto que se quería guardar>.
 import { h, icono, vaciar } from '../ui.js';
 import {
-  usuario, esAdmin, guardados, estaGuardado, alCambiarCuenta, cuentaLista,
+  usuario, esAdmin, guardados, estaGuardado, alCambiarCuenta, cuentaLista, esperarCuenta,
   crearCuenta, entrar, salir, alternarGuardado, pedirRecuperacion, cambiarClave, recuperacion, terminarRecuperacion,
 } from '../cuenta.js';
 import { planes } from '../plan.js';
@@ -191,7 +191,7 @@ export async function render(main, ctx) {
   // Espera (poco) a saber si ya hay sesión guardada, para no mostrar «Entrar» a quien ya entró.
   // Si llegó con el link del correo, espera a que se compruebe (sin tope: sin eso no se puede seguir).
   if (recuperacion() === 'pendiente') await cuentaLista();
-  else await Promise.race([cuentaLista(), new Promise((r) => setTimeout(r, 2500))]);
+  else await esperarCuenta();
   if (!ctx.vigente()) return;
 
   const MODOS = ['entrar', 'crear', 'olvide', 'nueva'];

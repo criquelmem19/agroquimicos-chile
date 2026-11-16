@@ -4,7 +4,8 @@
 // listas oficiales); lo que controla, de las etiquetas de esos productos (objetivos_de_productos, en la base).
 import { cliente, gruposDe, enListas, tipoFormulacion as tipoDe, familiaMoa } from '../db.js';
 import { h, icono, ruta, plural, vaciar, cargando, chipsMoa, chipMoa, dibujoComite } from '../ui.js';
-import { queHace, breve, sitio, nombreClave, tipoDeClave, TIPOS } from '../moa.js';
+import { queHace, breve, sitio, nombreClave, tipoDeClave, TIPOS, comiteDe } from '../moa.js';
+import { botonEtiqueta } from './inicio.js';
 
 const COMITES = {
   frac: ['FRAC', 'Fungicidas y bactericidas', 'hongos y bacterias'],
@@ -30,7 +31,7 @@ export async function render(main, ctx) {
     main.append(h('div', { class: 'vacio' }, h('h1', null, 'No encontramos ese grupo')));
     return;
   }
-  const comite = tipoDeClave(codigos[0]) ? null : codigos[0].split(' ')[0].toLowerCase();
+  const comite = comiteDe(codigos[0]);
   const [sigla, nombreComite, contra] = COMITES[comite] || [null, 'Sin código de rotación', null];
   const productos = [...cat.productos.values()]
     .filter((p) => enListas(p) && codigos.every((k) => gruposDe(p).includes(k)))
@@ -90,9 +91,7 @@ export async function render(main, ctx) {
         h('td', { 'data-etiqueta': 'Empresa' }, p.marca || '—'),
         h('td', { 'data-etiqueta': 'Ingrediente activo' }, p.ings.map((x) => x.ing.nombre).join(' + ') || '—'),
         h('td', { 'data-etiqueta': 'Tipo' }, tipoDe(p) || '—'),
-        h('td', { 'data-etiqueta': 'Etiqueta' }, p.etiqueta && p.etiqueta.url
-          ? h('a', { class: 'boton-etiqueta', href: p.etiqueta.url, target: '_blank', rel: 'noopener', title: 'Abrir la etiqueta (PDF)', 'aria-label': `Abrir la etiqueta de ${p.nombre} (PDF)` }, icono('pdfLleno'))
-          : '—')))))) : h('p', { class: 'tenue' }, 'No hay productos de este grupo en el catálogo.'));
+        h('td', { 'data-etiqueta': 'Etiqueta' }, botonEtiqueta(p) || '—')))))) : h('p', { class: 'tenue' }, 'No hay productos de este grupo en el catálogo.'));
 
   // Lo que controlan llega de la base (las plagas, enfermedades y malezas de sus etiquetas).
   const objetivos = await queControlan(productos.map((p) => p.id));

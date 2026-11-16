@@ -1,7 +1,7 @@
 // Actividad del sitio (#/admin): solo para el administrador. Los datos vienen de admin_panel() (ver docs/cuentas.md);
 // la base es la que decide quién puede verlos.
 import { h, ruta, plural, num, vaciar, cargando, mensajeError } from '../ui.js';
-import { usuario, esAdmin, alCambiarCuenta, cuentaLista, panelAdmin, rutaCuenta } from '../cuenta.js';
+import { usuario, esAdmin, alCambiarCuenta, esperarCuenta, panelAdmin, rutaCuenta } from '../cuenta.js';
 
 const ZONA = 'America/Santiago';
 const fmtFechaHora = new Intl.DateTimeFormat('es-CL', { timeZone: ZONA, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -173,7 +173,7 @@ export async function render(main, ctx) {
   }
 
   // Espera (poco) a saber si ya hay sesión guardada, para no decir «sin sesión» antes de tiempo.
-  await Promise.race([cuentaLista(), new Promise((r) => setTimeout(r, 2500))]);
+  await esperarCuenta();
   if (!ctx.vigente()) return;
 
   // Solo se piden los datos de nuevo si cambió la persona o si es administrador (no cuando cambian sus guardados).

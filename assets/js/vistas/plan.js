@@ -1,7 +1,7 @@
 // Plan de aplicaciones: calendario por cultivo y temporada, con alertas según la etiqueta
 // (mismo grupo IRAC/FRAC/HRAC, máximo por temporada, intervalo y carencia antes de la cosecha).
-// Se guarda en este equipo. Parámetros: producto=<id>&uso=<id> (llega con el uso elegido desde
-// «¿Qué aplico?» o la ficha), abrir=<clave> (link personal con planes guardados en la base).
+// Se guarda en este equipo y, con sesión, en la cuenta. Parámetros: producto=<id>&uso=<id> (llega con el uso elegido
+// desde el buscador o la ficha), abrir=<clave> (link personal con planes guardados en la base).
 // 02-11-2026 (pedido de Cristóbal: «una metodología más fácil, una línea de tiempo, que aparezca rápido qué controla y
 // qué son, qué cosas no repetir»): línea de tiempo con las carencias, «Qué no repetir» y formulario que parte por la
 // plaga (muestra primero los productos que no repiten el código de la última aplicación).
@@ -12,6 +12,7 @@
 import { usosPorCultivo, usosPorProducto, planGuardado, familiaMoa, productosPorObjetivo } from '../db.js';
 import { filtrar, palabras, normalizar, raiz } from '../buscador.js';
 import * as P from '../plan.js';
+import { comiteDe } from '../moa.js';
 import { estadoNube, alCambiarNube } from '../planNube.js';
 import { usuario, rutaCuenta } from '../cuenta.js';
 import {
@@ -29,10 +30,8 @@ const mesPorPlan = new Map();
 
 // ---------- Piezas ----------
 
-function sistema(moa) {
-  const s = moa[0] ? moa[0].split(' ')[0].toLowerCase() : 'otro';
-  return ['frac', 'irac', 'hrac'].includes(s) ? s : 'otro';
-}
+// Comité del primer código de un producto, para su color en el calendario y la línea de tiempo.
+const sistema = (moa) => comiteDe(moa[0]) || 'otro';
 
 function nombreObjetivos(cat, u, max = 3) {
   const nombres = (u.objetivos || []).map((t) => cat.objetivos.get(t)).filter(Boolean).map((o) => recortar(o.nombre, 50));

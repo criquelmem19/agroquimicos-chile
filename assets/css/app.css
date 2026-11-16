@@ -324,7 +324,6 @@ body { padding-bottom: calc(var(--alto-nav-inf) + env(safe-area-inset-bottom)); 
 .bajada { color: var(--tinta-2); max-width: 64ch; font-size: 17px; }
 .chico { font-size: 14px; }
 .tenue { color: var(--tinta-3); }
-.mono { font-family: var(--mono); font-size: .92em; }
 .enlace-icono { display: inline-flex; align-items: center; gap: 4px; }
 .enlace-icono svg { width: 16px; height: 16px; flex: none; }
 
@@ -334,7 +333,7 @@ body { padding-bottom: calc(var(--alto-nav-inf) + env(safe-area-inset-bottom)); 
 }
 /* Tarjetas, tablas y formularios: fondo blanco, borde fino y sombra muy suave sobre el fondo menta. */
 .panel-filtros, .trivia-portada, .mz-armar, .md-regla, .md-pregunta, .md-palabra, .md-caso, .md-uso, .md-sigla,
-.md-envase, .cultivo-grupo, .calendario, .jornada, .linea-tiempo, .nr-usados, .trivia-repaso li, .vacio-plan {
+.md-envase, .cultivo-grupo, .calendario, .jornada, .linea-tiempo, .trivia-repaso li, .vacio-plan {
   background: var(--superficie); border: 1px solid var(--linea); box-shadow: var(--sombra);
 }
 
@@ -352,15 +351,6 @@ body { padding-bottom: calc(var(--alto-nav-inf) + env(safe-area-inset-bottom)); 
   .filtros { grid-template-columns: minmax(0, 1.8fr) repeat(5, minmax(0, 1fr)); }
   .filtro-busqueda { grid-column: auto; }
 }
-/* Empresa y modo de acción: siempre a la vista en pantallas anchas; en el celular y la tablet, con «Más filtros». */
-.filtros > .filtro-extra { display: none; }
-.panel-filtros.con-extra .filtro-extra { display: flex; }
-.ver-extra {
-  margin-top: 12px; padding: 4px 0; border: 0; background: none; cursor: pointer;
-  font-size: 15px; font-weight: 500; color: var(--tinta); text-decoration: underline; text-underline-offset: 3px;
-}
-.panel-filtros.con-extra .ver-extra { display: none; }
-@media (min-width: 1100px) { .filtros > .filtro-extra { display: flex; } .ver-extra { display: none; } }
 /* Buscador principal: filtra mientras se escribe, en todas las columnas de la tabla. */
 .busqueda { position: relative; }
 .busqueda svg { position: absolute; left: 16px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); color: var(--tinta-2); pointer-events: none; }
@@ -375,11 +365,6 @@ body { padding-bottom: calc(var(--alto-nav-inf) + env(safe-area-inset-bottom)); 
   background: var(--superficie); border: 1px solid var(--linea-fuerte); border-radius: var(--radio-medio); box-shadow: var(--sombra-flotante);
 }
 .combo-lista li + li { border-top: 1px solid var(--linea); }
-.combo-elegido {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 48px;
-  padding: 4px 4px 4px 16px; border-radius: var(--radio-chico); background: var(--acento-suave); border: 1px solid var(--acento-linea);
-}
-.combo-elegido strong { font-weight: 500; line-height: 1.3; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .combo-quitar { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--superficie); color: var(--tinta); }
 .combo-quitar:hover { background: var(--marca); color: var(--marca-tinta); }
 .combo-quitar svg { width: 16px; height: 16px; }
@@ -393,9 +378,6 @@ body { padding-bottom: calc(var(--alto-nav-inf) + env(safe-area-inset-bottom)); 
 @media (min-width: 1100px) { .barra-tabla .orden { display: none; } }
 .sugerencias { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
 .ver-mas-zona { display: flex; justify-content: center; margin-top: 16px; }
-
-/* Recorte a dos líneas (ingredientes, cultivos): lo completo va en el texto al pasar el mouse o en la burbuja. */
-.recorte-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 
 .tabla-productos {
   width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 1.4;
@@ -463,12 +445,6 @@ body { padding-bottom: calc(var(--alto-nav-inf) + env(safe-area-inset-bottom)); 
 .c-moa .lista-moa .moa { flex: none; }
 .c-cultivos .cultivos { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
 .cultivos-nombres { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.c-dosis .valor { gap: 2px; min-width: 0; width: 100%; }
-.c-dosis .rangos { display: flex; flex-direction: row; align-items: baseline; gap: 6px; min-width: 0; max-width: 100%; }
-.c-dosis .rango { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.rangos { display: flex; flex-direction: column; font-weight: 600; }
-.rango-mas { flex: none; font-size: 12px; font-weight: 500; color: var(--tinta-3); }
-.c-dosis .etiqueta { font-size: 12px; line-height: 16px; padding-top: 0; padding-bottom: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .c-plan .boton-redondo { width: 36px; height: 36px; margin: 0 auto; }
 .c-plan .boton-redondo svg { width: 18px; height: 18px; }
 .mas-cultivos {
@@ -565,10 +541,8 @@ body { padding-bottom: calc(var(--alto-nav-inf) + env(safe-area-inset-bottom)); 
   .c-moa { order: 7; flex: 1 1 100%; }
   .c-moa .lista-moa { max-height: none; }
   .c-cultivos { order: 8; }
-  .c-dosis { order: 9; }
-  .tabla-productos .c-cultivos, .tabla-productos .c-dosis { flex: 1 1 100%; display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; margin-top: 4px; }
-  .c-cultivos::before, .c-dosis::before { content: attr(data-etiqueta); font-size: 14px; color: var(--tinta-3); }
-  .c-cultivos .recorte-2 { -webkit-line-clamp: 1; line-clamp: 1; }
+  .tabla-productos .c-cultivos { flex: 1 1 100%; display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; margin-top: 4px; }
+  .c-cultivos::before { content: attr(data-etiqueta); font-size: 14px; color: var(--tinta-3); }
   .c-plan { position: absolute; top: 12px; right: 12px; width: auto; }
   .tabla-productos .fila-seccion { display: block; margin: 32px 0 0; }
   .tabla-productos .fila-seccion td { display: block; height: auto; padding: 12px 0; background: none; border: 0; }
@@ -622,7 +596,6 @@ body { padding-bottom: calc(var(--alto-nav-inf) + env(safe-area-inset-bottom)); 
 /* «Extraído automáticamente» va en casi todas las filas: texto gris sin caja, para que resalten «Revisado» y las
    alertas (regla 1: el estado se ve igual, solo que más tranquilo). */
 .etq-auto { background: none; color: var(--tinta-3); padding-left: 0; padding-right: 0; font-weight: 400; white-space: normal; }
-.etq-alerta { background: var(--alerta-fondo); color: var(--alerta-tinta); border-color: var(--alerta-linea); }
 .etq-peligro { background: var(--peligro-fondo); color: var(--peligro-tinta); border-color: var(--peligro-linea); }
 .etq-neutra { background: var(--superficie-2); color: var(--tinta-2); border-color: var(--linea); }
 .categoria { background: var(--superficie-2); color: var(--tinta); border-color: var(--linea-fuerte); }
@@ -670,7 +643,6 @@ a.moa:active { transform: scale(.97); }
 .boton-redondo svg { width: 18px; height: 18px; }
 .girar svg { transform: rotate(180deg); }
 .boton-texto { background: none; border: 0; padding: 4px 0; min-height: 0; color: var(--enlace); font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.celda-acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 .pdf { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; font-size: 15px; white-space: nowrap; }
 .pdf svg { width: 16px; height: 16px; flex: none; }
@@ -801,7 +773,6 @@ ul.tarjeta.lista-simple { padding: 16px 20px; }
 .previa p { margin-bottom: 8px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .previa p svg { width: 18px; height: 18px; }
 .previa-alerta { background: var(--alerta-fondo); color: var(--alerta-tinta); border-color: var(--alerta-linea); }
-.previa-ok { background: var(--ok-fondo); color: var(--ok-tinta); border-color: var(--ok-linea); }
 .previa .alertas-plan { margin-top: 4px; }
 
 .alertas-plan { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
@@ -809,12 +780,6 @@ ul.tarjeta.lista-simple { padding: 16px 20px; }
 .alerta-nivel { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 14px; white-space: nowrap; }
 .alerta-nivel svg { width: 16px; height: 16px; align-self: center; }
 
-.resumen-plan { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--radio-medio); margin: 0 0 16px; border: 1px solid; font-size: 16px; }
-.resumen-ico { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--fondo); }
-.resumen-ico svg { width: 18px; height: 18px; }
-.resumen-plan.sin-alertas { background: var(--ok-fondo); color: var(--ok-tinta); border-color: var(--ok-linea); }
-.resumen-plan.con-alerta { background: var(--alerta-fondo); color: var(--alerta-tinta); border-color: var(--alerta-linea); }
-.resumen-plan.con-peligro { background: var(--peligro-fondo); color: var(--peligro-tinta); border-color: var(--peligro-linea); }
 .vacio-plan { max-width: 640px; }
 .vacio-plan .boton { margin-top: 4px; }
 
@@ -937,20 +902,6 @@ ul.tarjeta.lista-simple { padding: 16px 20px; }
 .lt-carencia-muestra { display: inline-block; width: 20px; height: 8px; border-radius: 4px; background: var(--linea-fuerte); }
 .lt-carencia-muestra.lt-pasa { background: var(--peligro-punto); }
 
-/* Qué no repetir: los códigos de la última aplicación y cuántas veces se usó cada uno. */
-.no-repetir { display: grid; gap: 16px; margin-bottom: 16px; }
-@media (min-width: 760px) { .no-repetir { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-.nr-proxima, .nr-usados { padding: 16px 20px; border-radius: var(--radio); }
-.nr-proxima { background: var(--alerta-fondo); border: 1px solid var(--alerta-linea); color: var(--alerta-tinta); }
-.nr-usados { border: 1px solid var(--linea); }
-.no-repetir h2 { margin-bottom: 8px; font-size: 18px; }
-.nr-proxima p { margin-bottom: 8px; }
-.nr-proxima .lista-moa { margin-left: 4px; }
-.nr-proxima .enlace-icono { color: var(--alerta-tinta); }
-.nr-lista { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0; }
-.nr-lista li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.nr-ultimo strong { color: var(--alerta-tinta); }
-
 .ficha-rapida { display: grid; gap: 8px; margin-top: 8px; padding: 12px 16px; border-radius: var(--radio-chico); background: var(--superficie-2); font-size: 15px; }
 .ficha-rapida p { margin: 0; overflow-wrap: anywhere; }
 .ficha-rapida .nota { display: flex; align-items: flex-start; gap: 4px; margin: 0; }
@@ -1021,7 +972,6 @@ ul.tarjeta.lista-simple { padding: 16px 20px; }
 .md-intro { max-width: 68ch; margin-top: -8px; color: var(--tinta-2); }
 .md-rotulo { display: block; margin-bottom: 2px; font-size: 14px; font-weight: 500; color: var(--tinta-3); }
 .md-bien { color: var(--verde-fuerte); }
-.md-regular { color: var(--alerta-tinta); }
 .md-mal { color: var(--peligro-tinta); }
 .md-nota, .md-fuente { margin-top: 12px; font-size: 14px; color: var(--tinta-3); }
 

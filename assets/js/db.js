@@ -3,7 +3,10 @@
 // una vez al abrir el sitio. Las líneas de uso se piden cuando se necesitan.
 import { SUPABASE_URL, SUPABASE_KEY, FILAS_POR_PAGINA } from './config.js';
 import { palabras, normalizar } from './buscador.js';
-import { ORDEN_TIPOS } from './moa.js';
+import { ORDEN_TIPOS, familiaMoa } from './moa.js';
+
+// La regla «en IRAC manda el número» vive en moa.js; se ofrece también desde aquí, junto a las demás de los grupos.
+export { familiaMoa };
 
 let promesaCliente = null;
 
@@ -24,7 +27,8 @@ export function cliente() {
     promesaCliente = esperarLibreria().then((lib) =>
       lib.createClient(SUPABASE_URL, SUPABASE_KEY, {
         // Cuentas (11-11-2026): la sesión de Supabase Auth se guarda en el equipo y se renueva sola.
-        // detectSessionInUrl queda apagado: el sitio usa # para las rutas y no hay links de correo.
+        // detectSessionInUrl queda apagado: el sitio usa # para las rutas. El link del correo de recuperación de
+        // contraseña lo lee cuenta.js a mano.
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
       })
     );
@@ -57,43 +61,44 @@ async function todas(construir, primeras = 1, despues = 3) {
 
 // ---------- Catálogo (listas chicas) ----------
 
-// Clave de la copia guardada en el equipo. Cambiarla (v4…) si cambia la forma de lo que devuelve descargarCatalogo:
+// Clave de la copia guardada en el equipo. Cambiarla (v7…) si cambia la forma de lo que devuelve descargarCatalogo:
 // la copia se muestra antes de que llegue la descarga.
-const CLAVE_CACHE = 'catalogo-v5';
+const CLAVE_CACHE = 'catalogo-v6';
 
 async function descargarCatalogo() {
   const db = await cliente();
   // Desde el 11-11-2026 las cuatro listas pesadas se leen de copias ya calculadas (mv_sitio_*, renovadas cada 15 minutos
   // por pg_cron): con las vistas, v_sitio_productos sola ya tardaba más de los 3 s que da la base a la llave pública, y
   // había que pedir por etapas. Con las copias cada consulta tarda milisegundos: todo va a la vez (las páginas también).
-  const [productos, categorias, ingredientes, equivalencias, clasificacion, empresas, perfiles, estado, resumen, cultivos,
-    dosisTexto, objetivos] = await Promise.all([
+  // 15-11-2026: se pide solo lo que el sitio muestra. La tabla del buscador ya no lleva dosis ni reingreso, así que no se
+  // bajan el reingreso de cada producto, el texto de la dosis (v_sitio_dosis_texto, que a veces pasaba los 3 s) ni las
+  // columnas de dosis del resumen. Siguen en la base; la ficha pide lo suyo en detalleProducto.
+  const [productos, categorias, ingredientes, equivalencias, clasificacion, empresas, estado, resumen, cultivos,
+    objetivos] = await Promise.all([
     todas((c) => c.from('mv_sitio_productos').select('*').order('id'), 2),
     todas((c) => c.from('categories').select('id,name').order('id')),
     todas((c) => c.from('active_ingredients').select('id,common_name,chemical_group,mechanism_group,mechanism_system').order('id')),
     todas((c) => c.from('moa_equivalencias').select('id,sistema,codigo,codigo_actual,ingrediente_id,nota').order('id')),
     todas((c) => c.from('moa_clasificacion').select('ingrediente_id,sistema,codigo,tipo,grupo_quimico,fuente,nota').order('id')),
     todas((c) => c.from('companies').select('id,legal_name').order('id')),
-    todas((c) => c.from('product_safety_profiles').select('product_id,reentry_hours').order('product_id')),
     // Fecha del pie: una consulta barata y que no es indispensable. Hasta el 06-11-2026 salía de v_estado_datos, que
     // recorre toda la base: con 40 mil líneas pasó los 3 s que tiene la llave pública y botaba el sitio entero.
     db.from('products').select('updated_at').order('updated_at', { ascending: false }).limit(1).maybeSingle(),
-    todas((c) => c.from('mv_sitio_resumen_productos').select('id,cultivos,n_lineas,n_aprobadas,n_baja_confianza,dosis').order('id'), 2),
+    // Cultivos con líneas de cada producto.
+    todas((c) => c.from('mv_sitio_resumen_productos').select('id,cultivos').order('id'), 2),
     todas((c) => c.from('mv_sitio_cultivos').select('id,nombre,aliases,n_lineas,n_productos').order('id'), 2),
-    // Texto de la dosis cuando no hay rango (11-11-2026): no es indispensable, si falla la tabla muestra el resto.
-    todas((c) => c.from('v_sitio_dosis_texto').select('id,dosis_texto').order('id'))
-      .catch((e) => { console.warn('Sin texto de dosis:', e); return []; }),
     todas((c) => c.from('mv_sitio_objetivos').select('id,nombre,cientifico,n_lineas,n_productos').order('id'), 6, 2),
   ]);
   if (estado.error) console.warn('Sin fecha de actualización:', estado.error);
   return {
-    productos, resumen, dosisTexto, categorias, ingredientes, equivalencias, clasificacion, empresas, cultivos, objetivos, perfiles,
+    productos, resumen, categorias, ingredientes, equivalencias, clasificacion, empresas, cultivos, objetivos,
     actualizado: estado.data ? estado.data.updated_at : null,
   };
 }
 
 // La copia va en IndexedDB: pesa ~2 MB y crece, y localStorage tiene ~5 MB para todo criquelmem19.github.io
-// (ahí van también los planes de aplicación). Hasta el 30-10-2026 iba en localStorage: se lee una vez y se borra.
+// (ahí van también los planes de aplicación). Hasta el 30-10-2026 iba en localStorage (claves v1 a v3): si a alguien
+// le quedó, se borra al guardar la copia nueva.
 function abrirCache() {
   return new Promise((resolver, rechazar) => {
     const pedido = indexedDB.open('agroquimicos-cache', 1);
@@ -105,14 +110,15 @@ function abrirCache() {
 
 async function guardarCache(crudo) {
   try {
-    for (const k of ['catalogo-v1', 'catalogo-v2', 'catalogo-v3', 'catalogo-v4', 'catalogo-v5']) localStorage.removeItem(k);
+    for (const k of ['catalogo-v1', 'catalogo-v2', 'catalogo-v3']) localStorage.removeItem(k);
   } catch (e) { /* bloqueado */ }
   try {
     const bd = await abrirCache();
     await new Promise((resolver, rechazar) => {
       const tx = bd.transaction('copias', 'readwrite');
+      // Queda una sola copia: se borran las de versiones anteriores.
+      tx.objectStore('copias').clear();
       tx.objectStore('copias').put({ t: Date.now(), crudo }, CLAVE_CACHE);
-      for (const k of ['catalogo-v3', 'catalogo-v4']) tx.objectStore('copias').delete(k);
       tx.oncomplete = resolver;
       tx.onerror = tx.onabort = () => rechazar(tx.error);
     });
@@ -129,12 +135,8 @@ async function leerCache() {
       pedido.onerror = () => rechazar(pedido.error);
     });
     bd.close();
-    if (x && x.crudo) return x;
-  } catch (e) { /* bloqueado */ }
-  try {
-    const x = JSON.parse(localStorage.getItem(CLAVE_CACHE) || 'null');
     return x && x.crudo ? x : null;
-  } catch (e) { return null; }
+  } catch (e) { return null; } // bloqueado
 }
 
 // Clave del grupo de modo de acción, por ejemplo "FRAC 3" o "IRAC 4A".
@@ -145,12 +147,7 @@ export function claveMoa(sistema, grupo) {
   return sistema ? `${sistema} ${g}` : g;
 }
 
-// Familia del grupo, para agrupar y para las alertas de rotación: en IRAC el modo de acción es el número y la
-// letra es el subgrupo químico («IRAC 4A» e «IRAC 4D» son el grupo 4; «IRAC 3» = «IRAC 3A»).
-export function familiaMoa(clave) {
-  return String(clave).replace(/^(IRAC \d+)[A-Z]$/, '$1');
-}
-
+// Familias de unos grupos (moa.js → familiaMoa), sin repetir: para agrupar y para las alertas de rotación.
 export function familias(claves) {
   return [...new Set(claves.map(familiaMoa))];
 }
@@ -338,13 +335,10 @@ function armarCatalogo(crudo, fechaCache) {
     }];
   }));
   const empresas = new Map(crudo.empresas.map((x) => [x.id, { id: x.id, nombre: x.legal_name, productos: [] }]));
-  const reingreso = new Map(crudo.perfiles.map((x) => [x.product_id, x.reentry_hours]));
-  const resumen = new Map((crudo.resumen || []).map((x) => [x.id, x]));
-  const dosisTexto = new Map((crudo.dosisTexto || []).map((x) => [x.id, x.dosis_texto]));
-  const marcas = new Map();
+  // Cultivos con líneas de uso de cada producto.
+  const cultivosDe = new Map((crudo.resumen || []).map((x) => [x.id, x.cultivos]));
   const documentos = new Map();
   const productos = new Map();
-  const gruposMoa = new Map();
 
   for (const p of crudo.productos) {
     for (const d of p.documentos || []) documentos.set(d.id, d);
@@ -386,8 +380,6 @@ function armarCatalogo(crudo, fechaCache) {
       documentos: p.documentos || [],
       etiqueta: (p.documentos || []).find((d) => d.url) || null,
       nLineas: p.n_lineas,
-      nCultivos: p.n_cultivos,
-      reingreso: reingreso.has(p.id) ? reingreso.get(p.id) : null,
       // Motivo por el que no se puede usar en Chile (solo exportación, cancelado, sustancia prohibida) o null.
       noDisponible: p.no_disponible || null,
       // Registro de la carga original sin datos útiles (products.oculto_motivo, 11-11-2026): no va en ninguna lista del
@@ -395,25 +387,11 @@ function armarCatalogo(crudo, fechaCache) {
       oculto: p.oculto_motivo || null,
       toxicidadAbejas: p.toxicidad_abejas || null,
     };
-    // Resumen de sus líneas de uso (para la tabla del inicio): cultivos y dosis desde-hasta por unidad.
-    const r = resumen.get(p.id);
-    prod.cultivoIds = (r && r.cultivos) || [];
-    prod.resumenDosis = {
-      grupos: (r && r.dosis) || [], n: r ? r.n_lineas : 0, aprobadas: r ? r.n_aprobadas : 0, baja: r ? r.n_baja_confianza : 0,
-      texto: dosisTexto.get(p.id) || null,
-    };
+    prod.cultivoIds = cultivosDe.get(p.id) || [];
     prod.marca = prod.empresas.length ? nombreCorto(prod.empresas[0].empresa.nombre) : null;
-    if (prod.marca && !prod.oculto) {
-      if (!marcas.has(prod.marca)) marcas.set(prod.marca, { nombre: prod.marca, productos: [] });
-      marcas.get(prod.marca).productos.push(prod);
-    }
     productos.set(p.id, prod);
     for (const x of ings) if (!x.ing.productos.includes(prod)) x.ing.productos.push(prod);
     for (const e of prod.empresas) e.empresa.productos.push(prod);
-    for (const k of moa) {
-      if (!gruposMoa.has(k)) gruposMoa.set(k, { clave: k, productos: [] });
-      gruposMoa.get(k).productos.push(prod);
-    }
   }
 
   const cultivos = new Map(crudo.cultivos.map((x) => [x.id, {
@@ -428,13 +406,13 @@ function armarCatalogo(crudo, fechaCache) {
   }]));
 
   // Palabras normalizadas, para buscar sin tildes ni mayúsculas.
-  // (El buscador de la tabla del inicio arma las suyas con todas las columnas: vistas/inicio.js.)
+  // (El buscador de la tabla arma las suyas con todas las columnas: vistas/inicio.js.)
   for (const p of productos.values()) p.palabras = palabras(`${p.nombre} ${p.registro || ''}`);
   for (const c of cultivos.values()) c.palabras = palabras(`${c.nombre} ${c.alias.join(' ')}`);
   for (const o of objetivos.values()) o.palabras = palabras(`${o.nombre} ${o.cientifico || ''}`);
 
   return {
-    productos, categorias, ingredientes, empresas, marcas, cultivos, objetivos, documentos, gruposMoa,
+    productos, categorias, ingredientes, empresas, cultivos, objetivos, documentos,
     actualizado: crudo.actualizado,
     fechaCache, // null si los datos vienen en vivo; fecha si vienen guardados (sin conexión)
   };
@@ -470,7 +448,7 @@ const CAMPOS_USO = [
   'water_volume_min_l_ha', 'water_volume_max_l_ha', 'application_method', 'application_timing', 'observations',
   'withholding_period_days', 'withholding_not_applicable', 'withholding_period_raw',
   'maximum_applications_per_season', 'interval_min_days', 'interval_max_days', 'season_restriction',
-  'source_document_id', 'source_page', 'source_text', 'confidence_score', 'review_status', 'field_citations',
+  'source_document_id', 'source_page', 'source_text', 'review_status', 'field_citations',
 ].join(',');
 
 const memoria = new Map();
@@ -517,14 +495,6 @@ export function usosPorObjetivos(objetivoIds) {
     const unicas = new Map(filas.map((f) => [f.id, f]));
     return conObjetivos([...unicas.values()]);
   });
-}
-
-export function cultivosDeProducto(productoId) {
-  return usosPorProducto(productoId).then((us) => [...new Set(us.map((u) => u.crop_id))]);
-}
-
-export function productosDeCultivo(cultivoId) {
-  return usosPorCultivo(cultivoId).then((us) => [...new Set(us.map((u) => u.product_id))]);
 }
 
 export function detalleProducto(productoId) {

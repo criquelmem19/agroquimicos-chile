@@ -12,11 +12,11 @@ import {
 import { filtrar, palabras, puntaje, normalizar, preparar, contiene, raiz } from '../buscador.js';
 import {
   h, icono, ruta, plural, recortar, limpio, vaciar, cargando, retrasar, globo, selectorMultiple, dibujoComite,
-  chipsMoa, chipMoa, ingredientesTexto, resumenDosis,
+  chipsMoa, chipMoa, ingredientesTexto,
 } from '../ui.js';
 import { botonGuardar } from '../guardar.js';
 import { registrarEvento } from '../cuenta.js';
-import { queHace, breve, nombreClave, TIPOS, ORDEN_TIPOS, claveTipo, tipoDeClave } from '../moa.js';
+import { queHace, breve, nombreClave, TIPOS, ORDEN_TIPOS, claveTipo, tipoDeClave, comiteDe } from '../moa.js';
 
 // La vista usa todo el ancho de la pantalla (app.js).
 export const ANCHA = true;
@@ -52,10 +52,7 @@ const SECCIONES = {
   hrac: ['HRAC', 'Herbicidas'],
   sin: [null, 'Sin código de rotación'],
 };
-const seccionDe = (clave) => {
-  const k = String(clave || '').split(' + ')[0];
-  return !k || tipoDeClave(k) ? 'sin' : k.split(' ')[0].toLowerCase();
-};
+const seccionDe = (clave) => comiteDe(String(clave || '').split(' + ')[0]) || 'sin';
 const SIN_GRUPO = 'Sin ingrediente activo en los datos';
 const DE_COMITE = { frac: 'FRAC: fungicida o bactericida', irac: 'IRAC: insecticida, acaricida o nematicida', hrac: 'HRAC: herbicida' };
 
@@ -135,7 +132,7 @@ function textoFijo(p) {
   return fijas.get(p);
 }
 
-// Texto completo de una fila: lo fijo, los cultivos y la dosis que se ven (dependen del cultivo u objetivo elegido).
+// Texto completo de una fila: lo fijo y los cultivos que se ven (dependen del cultivo u objetivo elegido).
 // Se guarda por `info`, que es uno por producto mientras no cambien los filtros de arriba.
 const textos = new WeakMap();
 function textoFila(p, info) {
@@ -178,6 +175,18 @@ function listaCultivos(cultivos) {
   return h('span', { class: 'cultivos' }, h('span', { class: 'cultivos-nombres', title: nombres }, nombres), boton);
 }
 
+// Botón de la etiqueta PDF de un producto (ícono relleno en el verde de énfasis); null si no hay PDF. Anota la apertura
+// en la actividad. Lo usan esta tabla y la página de cada grupo.
+export function botonEtiqueta(p) {
+  const url = p.etiqueta && p.etiqueta.url;
+  if (!url) return null;
+  return h('a', {
+    class: 'boton-etiqueta', href: url, target: '_blank', rel: 'noopener',
+    title: 'Abrir la etiqueta (PDF)', 'aria-label': `Abrir la etiqueta de ${p.nombre} (PDF)`,
+    onclick: () => registrarEvento('etiqueta', { producto: p.id }),
+  }, icono('pdfLleno'));
+}
+
 // En el celular las celdas sin dato no se muestran (en la tabla quedan con «—»).
 const vacia = (clase, valor) => (valor ? clase : `${clase} vacia`);
 
@@ -186,12 +195,12 @@ export function fila(p, info, op) {
   const principal = p.empresas[0];
   const tipo = tipoDe(p);
   // La franja de color va siempre (no solo agrupados): el sistema del primer código.
-  const sistema = p.moa.length ? String(p.moa[0]).split(' ')[0].toLowerCase() : null;
+  const sistema = comiteDe(p.moa[0]);
   // Sin código: lo que es («Regulador», «Feromona»…), también como botón a todos los de su tipo.
   const codigos = p.moa.length ? chipsMoa(p.moa, p.moaEtiqueta) : chipsMoa(p.tipos.map(claveTipo));
   const categorias = p.categorias.map((c) => c.nombre).join(' · ');
   // Antes del nombre, el dibujo de su comité (hongo, insecto, maleza), solo líneas y del color del comité (11-11-2026).
-  const comites = [...new Set(p.moa.map((k) => k.split(' ')[0].toLowerCase()))].filter((c) => DE_COMITE[c]);
+  const comites = [...new Set(p.moa.map(comiteDe))].filter(Boolean);
   return h('tr', { class: `fila-producto ${sistema ? `grupo-${sistema}` : 'grupo-sin'}` },
     // Solo el nombre, en negrita; la categoría va al pasar el mouse (y en la tarjeta del celular).
     h('td', { class: 'c-producto' },
@@ -211,11 +220,7 @@ export function fila(p, info, op) {
     h('td', { class: 'c-cultivos', 'data-etiqueta': 'Cultivos' }, listaCultivos(info.cultivos)),
     // La etiqueta: un ícono de PDF relleno en el verde de énfasis; el título de la columna ya dice qué es.
     h('td', { class: vacia('c-etiqueta', url), 'data-etiqueta': 'Etiqueta' },
-      url ? h('a', {
-        class: 'boton-etiqueta', href: url, target: '_blank', rel: 'noopener',
-        title: 'Abrir la etiqueta (PDF)', 'aria-label': `Abrir la etiqueta de ${p.nombre} (PDF)`,
-        onclick: () => registrarEvento('etiqueta', { producto: p.id }),
-      }, icono('pdfLleno')) : h('span', { class: 'tenue', title: 'Sin PDF de la etiqueta en el sistema' }, '—')),
+      botonEtiqueta(p) || h('span', { class: 'tenue', title: 'Sin PDF de la etiqueta en el sistema' }, '—')),
     // El marcador va justo antes del botón del plan (pedido de Cristóbal, 11-11-2026).
     h('td', { class: 'c-guardar' }, botonGuardar(p)),
     h('td', { class: 'c-plan' }, h('a', {
@@ -240,7 +245,7 @@ function filaSeccion(seccion, n) {
 function filaGrupo(clave, productos) {
   const moa = clave ? clave.split(' + ') : [];
   const sinCodigo = moa.length && tipoDeClave(moa[0]);
-  const sistema = moa.length && !sinCodigo ? moa[0].split(' ')[0].toLowerCase() : 'sin';
+  const sistema = comiteDe(moa[0]) || 'sin';
   // Grupo químico de los ingredientes que dan el código del grupo (o, sin código, de los que dan el tipo).
   const delGrupo = (x) => (sinCodigo ? moa.includes(claveTipo(x.ing.tipo)) : x.ing.moa && moa.includes(familiaMoa(x.ing.moa)));
   const quimicos = [...new Set(productos.flatMap((p) => p.ings.filter(delGrupo).map((x) => x.ing.grupoQuimico)).filter(Boolean))];
@@ -470,7 +475,7 @@ export async function render(main, ctx) {
   panel.hidden = false;
 
   // ---- Resultados ----
-  // Con cultivo u objetivo: cultivos y dosis de cada producto salen de las líneas que calzan.
+  // Con cultivo u objetivo: los cultivos de cada producto salen de las líneas que calzan.
   const porProducto = new Map();
   if (lineas) {
     for (const u of lineas) {
@@ -480,13 +485,12 @@ export async function render(main, ctx) {
   }
   const ordenCultivos = (ids) => cultivosVisibles(cat, ids)
     .sort((a, b) => estado.cultivos.includes(b.id) - estado.cultivos.includes(a.id) || b.nProductos - a.nProductos || a.nombre.localeCompare(b.nombre, 'es'));
-  // Las líneas no cambian mientras se escribe: el resumen de cada producto se calcula una vez.
+  // Las líneas no cambian mientras se escribe: los cultivos de cada producto se calculan una vez.
   const infos = new Map();
   const infoDe = (p) => {
     if (!infos.has(p)) {
       const us = lineas ? porProducto.get(p.id) || [] : null;
-      infos.set(p, us ? { cultivos: ordenCultivos([...new Set(us.map((u) => u.crop_id))]), resumen: resumenDosis(us) }
-        : { cultivos: ordenCultivos(p.cultivoIds), resumen: p.resumenDosis });
+      infos.set(p, { cultivos: ordenCultivos(us ? [...new Set(us.map((u) => u.crop_id))] : p.cultivoIds) });
     }
     return infos.get(p);
   };

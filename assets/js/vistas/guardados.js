@@ -2,7 +2,7 @@
 // agrupados por categoría (fungicidas, insecticidas, acaricidas, herbicidas y el resto).
 import { cultivosVisibles } from '../db.js';
 import { h, plural, vaciar } from '../ui.js';
-import { usuario, guardados, alCambiarCuenta, cuentaLista, rutaCuenta } from '../cuenta.js';
+import { usuario, guardados, alCambiarCuenta, esperarCuenta, rutaCuenta } from '../cuenta.js';
 import { tabla, fila } from './inicio.js';
 
 export const ANCHA = true;
@@ -36,7 +36,7 @@ export async function render(main, ctx) {
   const { cat } = ctx;
   ctx.titulo('Productos guardados');
   // Espera (poco) a saber si ya hay sesión guardada, para no pedir que entre a quien ya entró.
-  await Promise.race([cuentaLista(), new Promise((r) => setTimeout(r, 2500))]);
+  await esperarCuenta();
   if (!ctx.vigente()) return;
   const zona = h('div');
   main.append(h('h1', { class: 'titulo-inicio' }, 'Productos guardados'), zona);
