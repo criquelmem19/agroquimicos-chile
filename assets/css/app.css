@@ -1349,7 +1349,9 @@ a.md-envase:hover { border-color: var(--tinta); }
 .gr-actua { display: flex; flex-direction: column; gap: 16px; }
 .gr-codigo { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .gr-codigo + .gr-codigo { padding-top: 16px; border-top: 1px solid var(--linea); }
-.gr-que { margin: 0; font-size: 18px; line-height: 1.45; }
+/* Modo de acción en dos puntos (qué hace y cómo se mueve en la planta): página del grupo y ficha del producto */
+.modo-puntos { display: grid; gap: 8px; margin: 0; padding-left: 20px; max-width: 72ch; line-height: 1.5; }
+.modo-puntos li::marker { color: var(--tinta-3); }
 .gr-detalle { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 14px; }
 .gr-detalle dt { color: var(--tinta-3); }
 .gr-detalle dd { margin: 0; color: var(--tinta-2); }

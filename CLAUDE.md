@@ -1,6 +1,6 @@
 # Agroquímicos CRM — memoria del proyecto
 
-Leer completo antes de tocar algo. Última actualización: 15-11-2026.
+Leer completo antes de tocar algo. Última actualización: 27-11-2026.
 El sitio se llama **Agroquímicos CRM** (antes «Agroquímicos Chile»; el repo y la URL siguen siendo
 `agroquimicos-chile`). «CRM» es la marca de Cristóbal y va arriba, en el logo.
 
@@ -377,7 +377,17 @@ dosis, mojamientos y máximo 1 por temporada, coincide). No se enlazó: falta el
     catálogo (al llegar un código nuevo sin frase, no se muestra nada: agregarlo ahí con su fuente). **Reescritas el
     11-11-2026** (Cristóbal: «"Frena la fabricación de aminoácidos en otro punto" no me sirve… tiene que ser más
     autoconclusivo»): qué bloquea, en qué parte de la plaga y qué le pasa («HRAC 9 · Impide que la maleza fabrique 3
-    aminoácidos (enzima EPSPS): baja hasta la raíz y la mata entera»). **Los productos sin código** se agrupan por lo que
+    aminoácidos (enzima EPSPS): baja hasta la raíz y la mata entera»). **Desde el 27-11-2026 son dos puntos por grupo**
+    (`moa.js → ACCION` y `modoDeAccion()`; Cristóbal mandó de ejemplo el del FRAC 3, «Inhibe la biosíntesis del
+    ergosterol…» / «Se absorbe por la planta y se trasloca de forma sistémica…», y pidió «a todos los modos de acción
+    hablar así»): 1) qué bloquea y qué es esa pieza, y qué le pasa a la plaga; 2) cómo entra y se mueve en la planta
+    (contacto, translaminar, sistémico) y si es preventivo o curativo; si el grupo no se comporta igual, se nombra el
+    ingrediente (FRAC 7, 11, 21, IRAC 1, 23, 28…). El punto 1 es la frase de `queHace` (al pasar el mouse y en el inicio).
+    Los tipos sin código también tienen sus dos puntos (`TIPOS[t].accion`). El punto 2 es lo general del grupo y de los
+    ingredientes del catálogo (revisados el 27-11-2026 con la lista de ingredientes por código), no un dato de la
+    etiqueta: es explicación general, como la página de Mezclas. Se ven como lista «Modo de acción» en la **ficha** (un
+    bloque por código del producto) y en la **página del grupo** (`ui.js → puntosModo`, clase `.modo-puntos`). Código
+    nuevo sin texto: no se muestra nada; agregarlo en `ACCION`. **Los productos sin código** se agrupan por lo que
     son (`moa.js → TIPOS`: reguladores, feromonas, coadyuvantes, protectores, anticoagulantes, preservantes de madera…),
     con un chip gris (clave `tipo:regulador`, también en el filtro y como link) y su frase; al final, «Sin ingrediente
     activo en los datos». **La dosis ya no va en esta tabla** (11-11-2026); el código que la armaba se quitó
@@ -397,7 +407,7 @@ dosis, mojamientos y máximo 1 por temporada, coincide). No se enlazó: falta el
     **Agrupada (11-11-2026, «menos tedioso»):** una **sección por comité** («FRAC · Fungicidas y bactericidas», «IRAC ·
     Insecticidas, acaricidas y nematicidas», «HRAC · Herbicidas», «Sin código de rotación», con cuántos son) y, dentro,
     el título de cada grupo en una línea: el chip, una **frase breve** (`moa.js → BREVE`/`breve()`, unas pocas palabras;
-    la completa de `QUE_HACE` al pasar el mouse), el grupo químico aparte en etiquetas grises (hasta dos, «+N») y cuántos.
+    la completa, primer punto de `ACCION`, al pasar el mouse), el grupo químico aparte en etiquetas grises (hasta dos, «+N») y cuántos.
     **El buscador principal también busca por plaga, enfermedad o maleza** (Cristóbal, 11-11-2026: «quiero que ese
     filtro filtre absolutamente todo»; «avenilla» daba 0): cada palabra de 3 letras o más se manda a la función
     `productos_por_objetivo` (copia `mv_sitio_objetivo_producto`: objetivo → producto con el nombre común y científico
@@ -415,7 +425,7 @@ dosis, mojamientos y máximo 1 por temporada, coincide). No se enlazó: falta el
   - `#/grupo/<clave>` **Página de un grupo** (11-11-2026, Cristóbal: «un lugar donde te explique los IRAC que tocaste,
     cómo actúa y qué productos son, qué busca controlar»; `assets/js/vistas/grupo.js`). Clave: un código («FRAC 3»), una
     combinación («FRAC 7 + FRAC 11») o un tipo sin código («tipo:regulador»). Cabecera con el dibujo del comité y la frase
-    breve; «Cómo actúa» (frase completa de `QUE_HACE`, y como detalle el sitio de acción, `moa.js → SITIO`, y los grupos
+    breve; «Modo de acción» (los dos puntos de `ACCION`, y como detalle el sitio de acción, `moa.js → SITIO`, y los grupos
     químicos del catálogo) con un consejo corto de rotación; «Qué controla»: las plagas, enfermedades y malezas que más
     nombran las etiquetas de esos productos (función `objetivos_de_productos(uuid[])` sobre `mv_sitio_objetivo_producto`,
     junta variantes del mismo nombre; cada una lleva al buscador con ese código y esa plaga); «Ingredientes activos» y
@@ -449,7 +459,7 @@ dosis, mojamientos y máximo 1 por temporada, coincide). No se enlazó: falta el
     con ingredientes sin grupo ni grupo químico (lecturas basura) no entran.
   - `#/aplicar?…`, `#/productos?…` y `#/buscar` (links antiguos) se abren en el inicio con los mismos filtros
     (`ANTIGUAS` en `app.js`; `empresa=<id>` antiguo se traduce al nombre corto).
-  - `#/producto/<id>?cultivo=<id>` ficha: ingredientes, empresas y roles, líneas de uso por cultivo (el cultivo que se
+  - `#/producto/<id>?cultivo=<id>` ficha: ingredientes, «Modo de acción» (dos puntos por código, 27-11-2026), empresas y roles, líneas de uso por cultivo (el cultivo que se
     venía mirando va primero y abierto), seguridad, documentos. «Volver a la tabla» vuelve con los filtros puestos.
   - `#/plan?producto=<id>&uso=<id>` / `#/plan?abrir=<clave>` «Plan de aplicaciones»: calendario del mes +
     lista por día (cada día = una mezcla: n.° de aplicación, etapa, equipo y sus productos). Los botones

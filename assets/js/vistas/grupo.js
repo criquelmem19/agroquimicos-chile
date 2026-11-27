@@ -3,8 +3,8 @@
 // cómo actúa, qué productos son y qué busca controlar». Todo sale del catálogo y de moa.js (frases escritas desde las
 // listas oficiales); lo que controla, de las etiquetas de esos productos (objetivos_de_productos, en la base).
 import { cliente, gruposDe, enListas, tipoFormulacion as tipoDe, familiaMoa } from '../db.js';
-import { h, icono, ruta, plural, vaciar, cargando, chipsMoa, chipMoa, dibujoComite } from '../ui.js';
-import { queHace, breve, sitio, nombreClave, tipoDeClave, TIPOS, comiteDe } from '../moa.js';
+import { h, icono, ruta, plural, vaciar, cargando, chipsMoa, chipMoa, dibujoComite, puntosModo } from '../ui.js';
+import { breve, sitio, nombreClave, tipoDeClave, comiteDe } from '../moa.js';
 import { botonEtiqueta } from './inicio.js';
 
 const COMITES = {
@@ -47,15 +47,15 @@ export async function render(main, ctx) {
       h('h1', { class: 'gr-titulo' }, chipsMoa(codigos, null, { enlace: false }), h('span', null, titulo)),
       h('p', { class: 'gr-cuenta' }, plural(productos.length, 'producto en el catálogo', 'productos en el catálogo')))));
 
-  // ---- Cómo actúa ----
-  main.append(h('h2', { class: 'titulo-seccion' }, 'Cómo actúa'),
+  // ---- Modo de acción (qué hace y cómo se mueve en la planta, 27-11-2026) ----
+  main.append(h('h2', { class: 'titulo-seccion' }, 'Modo de acción'),
     h('div', { class: 'tarjeta gr-actua' }, codigos.map((k) => {
       const t = tipoDeClave(k);
       const quimicos = [...new Set(productos.flatMap((p) => p.ings
         .filter((x) => (t ? x.ing.tipo === t : x.ing.moa && familiaMoa(x.ing.moa) === k)).map((x) => x.ing.grupoQuimico)).filter(Boolean))];
       return h('div', { class: 'gr-codigo' },
         chipMoa(k, { enlace: false }),
-        h('p', { class: 'gr-que' }, queHace(k) || (t && TIPOS[t] ? TIPOS[t].texto : '')),
+        puntosModo(k),
         h('dl', { class: 'gr-detalle' },
           !t && sitio(k) ? [h('dt', null, 'Sitio de acción'), h('dd', null, sitio(k))] : null,
           quimicos.length ? [h('dt', null, 'Grupo químico'), h('dd', null, quimicos.join(' · '))] : null));

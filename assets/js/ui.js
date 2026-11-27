@@ -1,6 +1,6 @@
 // Piezas de interfaz compartidas: creación de elementos, íconos, formatos y
 // la forma de mostrar dosis, carencia, reingreso, etc. (reglas del sitio).
-import { queHace, nombreClave, tipoDeClave, TIPOS, familiaMoa, comiteDe } from './moa.js';
+import { queHace, modoDeAccion, nombreClave, tipoDeClave, TIPOS, familiaMoa, comiteDe } from './moa.js';
 
 // Crea elementos sin usar innerHTML con datos: el texto de las etiquetas nunca se interpreta como HTML.
 export function h(tag, props, ...hijos) {
@@ -248,6 +248,13 @@ export function chipMoa(k, { enlace = true, antes = null } = {}) {
     antes ? `En la etiqueta: ${antes.join(', ')} (código antiguo; equivalencia de la tabla oficial)` : null].filter(Boolean).join('. ');
   return h(enlace ? 'a' : 'span', { class: claseMoa(k), href: enlace ? rutaMoa(k) : null, title: titulo },
     nombre, antes ? h('small', { class: 'moa-antes' }, `(${antes.map((x) => x.split(' ')[1]).join('/')})`) : null);
+}
+
+// Modo de acción de un código en dos puntos (qué hace y cómo se mueve en la planta: moa.js → ACCION), o null si no
+// hay texto. Va en la ficha del producto y en la página de cada grupo.
+export function puntosModo(k) {
+  const m = modoDeAccion(k);
+  return m ? h('ul', { class: 'modo-puntos' }, m.map((x) => h('li', null, x))) : null;
 }
 
 // etiquetas (opcional): Map código actual → cómo viene escrito en la etiqueta (código antiguo, ej. «HRAC A»).

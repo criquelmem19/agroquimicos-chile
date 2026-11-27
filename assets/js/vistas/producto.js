@@ -2,13 +2,13 @@
 // perfil de seguridad y documentos (etiqueta PDF).
 import { usosPorProducto, detalleProducto, nombreCorto } from '../db.js';
 import { palabras, puntaje } from '../buscador.js';
-import { claveTipo } from '../moa.js';
+import { claveTipo, familiaMoa } from '../moa.js';
 import { botonGuardar } from '../guardar.js';
 import { registrarEvento } from '../cuenta.js';
 import {
   h, agregar, icono, ruta, plural, fecha, limpio, recortar, vaciar, cargando, retrasar, mensajeError,
   dosis, carencia, mojamiento, intervalo, metodo, maxAplicaciones, textoOSinDato, linkPdf, urlDeLinea,
-  chipsMoa, etiquetasCategoria, reingreso,
+  chipsMoa, chipMoa, puntosModo, etiquetasCategoria, reingreso,
 } from '../ui.js';
 
 const TIPOS_DOC = { etiqueta: 'Etiqueta', hds: 'Hoja de seguridad', ficha_tecnica: 'Ficha técnica', folleto: 'Folleto', otro: 'Otro documento' };
@@ -176,6 +176,24 @@ function celdaMoa(ing) {
   return h('span', { class: 'tenue chico' }, 'Sin grupo: no es un ingrediente activo reconocible');
 }
 
+// «Modo de acción» de la ficha (Cristóbal, 27-11-2026): por cada código del producto, qué hace y cómo se mueve en la
+// planta (moa.js → ACCION). Un bloque por familia («IRAC 4A» y «4D» son el mismo grupo); sin texto, no va.
+function seccionModo(p) {
+  const claves = p.moa.length ? p.moa : p.tipos.map(claveTipo);
+  const vistas = new Set();
+  const bloques = [];
+  for (const k of claves) {
+    const f = familiaMoa(k);
+    const puntos = vistas.has(f) ? null : puntosModo(k);
+    vistas.add(f);
+    if (puntos) bloques.push(h('div', { class: 'gr-codigo' }, chipMoa(k), puntos));
+  }
+  // Va dentro de main.append (que escribiría «null»): siempre un fragmento, vacío si no hay texto.
+  const trozo = document.createDocumentFragment();
+  if (bloques.length) trozo.append(h('h2', { class: 'titulo-seccion' }, 'Modo de acción'), h('div', { class: 'tarjeta gr-actua' }, bloques));
+  return trozo;
+}
+
 export async function render(main, ctx) {
   const { cat, partes } = ctx;
   const p = cat.productos.get(partes[1]);
@@ -229,6 +247,8 @@ export async function render(main, ctx) {
           h('td', { 'data-etiqueta': 'Grupo químico' }, textoOSinDato(x.ing.grupoQuimico)),
           h('td', { 'data-etiqueta': 'Modo de acción' }, celdaMoa(x.ing)))))))
       : h('p', { class: 'nota nota-info' }, 'Sin ingrediente activo registrado en los datos.'),
+
+    seccionModo(p),
 
     h('h2', { class: 'titulo-seccion' }, 'Empresas'),
     p.empresas.length
